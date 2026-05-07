@@ -397,7 +397,7 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true
     },
-    title: 'Eazy Router',
+    title: 'Next API',
     icon: path.join(__dirname, 'icon.png')
   });
 
@@ -436,7 +436,7 @@ function createTray() {
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Show Eazy Router',
+      label: 'Show Next API',
       click: () => {
         if (mainWindow === null) {
           createWindow();
@@ -458,7 +458,7 @@ function createTray() {
     }
   ]);
 
-  tray.setToolTip('Eazy Router');
+  tray.setToolTip('Next API');
   tray.setContextMenu(contextMenu);
 
   // On macOS, clicking the tray icon shows the window

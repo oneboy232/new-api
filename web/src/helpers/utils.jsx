@@ -48,7 +48,7 @@ export function isRoot() {
 
 export function getSystemName() {
   let system_name = localStorage.getItem('system_name');
-  if (!system_name) return 'Eazy Router';
+  if (!system_name) return 'Next API';
   return system_name;
 }
 

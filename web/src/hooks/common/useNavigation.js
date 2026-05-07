@@ -54,11 +54,6 @@ export const useNavigation = (t, headerNavModules) => {
         itemKey: 'docs',
         to: '/docs',
       },
-      {
-        text: t('成为代理'),
-        itemKey: 'about',
-        to: '/about',
-      },
     ];
 
     // 根据配置过滤导航链接
