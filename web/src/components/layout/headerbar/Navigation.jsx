@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import SkeletonWrapper from '../components/SkeletonWrapper';
 
 const Navigation = ({
@@ -28,6 +28,16 @@ const Navigation = ({
   userState,
   pricingRequireAuth,
 }) => {
+  const navigate = useNavigate();
+
+  const handleDocsClick = (e) => {
+    const docsLink = localStorage.getItem('docs_link');
+    if (docsLink) {
+      e.preventDefault();
+      window.open(docsLink, '_blank');
+    }
+  };
+
   const renderNavLinks = () => {
     const baseClasses =
       'flex-shrink-0 flex items-center gap-1 font-semibold rounded-md transition-all duration-200 ease-in-out';
@@ -62,7 +72,12 @@ const Navigation = ({
       }
 
       return (
-        <Link key={link.itemKey} to={targetPath} className={commonLinkClasses}>
+        <Link
+          key={link.itemKey}
+          to={targetPath}
+          className={commonLinkClasses}
+          onClick={link.itemKey === 'docs' ? handleDocsClick : undefined}
+        >
           {linkContent}
         </Link>
       );

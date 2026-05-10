@@ -268,22 +268,22 @@
     .terminal-wrap {
       width: 100%; max-width: 540px;
       border-radius: var(--radius-lg);
-      border: 1px solid var(--border-bright);
-      background: #ffffff;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.05), var(--shadow-glow);
+      border: 1px solid rgba(255,255,255,0.06);
+      background: #0d1117;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.08), var(--shadow-glow);
       overflow: hidden;
     }
     [data-theme="dark"] .terminal-wrap {
-      background: #0f0f1a;
-      border-color: rgba(255,255,255,0.08);
+      background: #0d1117;
+      border-color: rgba(255,255,255,0.06);
       box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04), var(--shadow-glow);
     }
 
     .terminal-header {
       display: flex; align-items: center; gap: 6px;
       padding: 11px 14px;
-      background: rgba(0,0,0,0.02);
-      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
     }
     .terminal-dot { width: 11px; height: 11px; border-radius: 50%; }
     .terminal-dot:nth-child(1) { background: #ff5f57; }
@@ -291,26 +291,26 @@
     .terminal-dot:nth-child(3) { background: #28c840; }
     .terminal-title {
       flex: 1; text-align: center; font-size: 0.75rem;
-      color: var(--text-muted); font-family: var(--mono);
+      color: #8b949e; font-family: var(--mono);
     }
     .terminal-body {
       padding: 18px 20px;
       font-family: var(--mono); font-size: 0.8rem; line-height: 1.8;
-      color: #1a1a2e; text-align: left;
+      color: #e6edf3; text-align: left;
     }
-    .t-comment { color: #9898b0; }
-    .t-key { color: #4f7ef7; }
-    .t-string { color: #6366f1; }
-    .t-url { color: #10b981; }
-    .t-value { color: #ef4444; }
-    .t-symbol { color: #94a3b8; }
-    [data-theme="dark"] .terminal-body { color: #c0c8d8; }
-    [data-theme="dark"] .t-comment { color: #5a5a7a; }
-    [data-theme="dark"] .t-key { color: #7ab4ff; }
-    [data-theme="dark"] .t-string { color: #9ecbff; }
+    .t-comment { color: #8b949e; }
+    .t-key { color: #58a6ff; }
+    .t-string { color: #a5d6ff; }
+    .t-url { color: #7ee787; }
+    .t-value { color: #f97583; }
+    .t-symbol { color: #6e7681; }
+    [data-theme="dark"] .terminal-body { color: #e6edf3; }
+    [data-theme="dark"] .t-comment { color: #8b949e; }
+    [data-theme="dark"] .t-key { color: #58a6ff; }
+    [data-theme="dark"] .t-string { color: #a5d6ff; }
     [data-theme="dark"] .t-url { color: #7ee787; }
     [data-theme="dark"] .t-value { color: #f97583; }
-    [data-theme="dark"] .t-symbol { color: #6a6a88; }
+    [data-theme="dark"] .t-symbol { color: #6e7681; }
     .t-cursor {
       display: inline-block; width: 7px; height: 13px;
       background: #4f7ef7; vertical-align: middle;
@@ -468,10 +468,10 @@
 
     /* ===================== CTA Banner ===================== */
     .cta-banner {
-      border-radius: var(--radius-xl);
+      border-radius: var(--radius-lg);
       background: linear-gradient(135deg, rgba(79,126,247,0.07) 0%, rgba(155,125,250,0.05) 50%, rgba(32,207,232,0.04) 100%);
       border: 1px solid rgba(79,126,247,0.15);
-      padding: 64px 48px;
+      padding: 40px 36px;
       text-align: center;
       position: relative; overflow: hidden;
     }
@@ -489,10 +489,72 @@
     .cta-banner p { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 28px; position: relative; }
     .cta-banner .btn-cta-primary { position: relative; }
 
+    /* ===================== Contact QR Layout ===================== */
+    .cta-contact-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      position: relative;
+    }
+    .cta-qr-group {
+      display: flex;
+      gap: 32px;
+      flex-shrink: 0;
+    }
+    .cta-qr {
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .cta-qr img {
+      width: 120px;
+      height: 120px;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+    [data-theme="dark"] .cta-qr img {
+      background: #1a1a26;
+    }
+    .cta-qr:hover img {
+      border-color: var(--accent-blue);
+    }
+    .cta-qr .cta-qr-label {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .cta-text {
+      text-align: left;
+    }
+    .cta-text h2 {
+      font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      margin-bottom: 4px;
+      position: relative;
+    }
+    .cta-text p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 0;
+      position: relative;
+    }
+
 /* ===================== Responsive ===================== */
     @media (max-width: 640px) {
 .hero { padding: 64px 0 56px; }
-      .cta-banner { padding: 40px 24px; }
+      .cta-banner { padding: 32px 20px; }
+      .cta-contact-wrap { flex-direction: column; gap: 20px; }
+      .cta-text { text-align: center; }
+      .cta-qr-group { gap: 16px; }
+      .cta-qr img { width: 80px; height: 80px; }
+      .cta-qr .cta-qr-label { margin-top: 4px; font-size: 0.8rem; }
+      .cta-text p { font-size: 0.82rem; }
     }
   </style>
   <script>
@@ -762,23 +824,37 @@
     </div>
   </section>
 
-  <!-- ========== CTA BANNER ========== -->
-  <section class="section" style="padding-top:0;">
+  <section class="section" style="padding:0;">
     <div class="container">
       <div class="cta-banner">
-        <h2>
-          <span class="zh-only">开始使用</span>
-          <span class="en-only">Get Started</span>
-        </h2>
-        <p>
-          <span class="zh-only">只需替换 API 基址，即可接入全球主流大模型</span>
-          <span class="en-only">Just replace your API base URL to access leading AI models worldwide</span>
-        </p>
-        <a href="/console/token" class="btn-cta-primary" style="font-size:1rem;padding:13px 36px;">
-          <span class="zh-only">快速开始</span>
-          <span class="en-only">Get Started</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px;"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
+        <div class="cta-contact-wrap">
+          <div class="cta-text">
+            <h2>
+              <span class="zh-only">联系我们</span>
+              <span class="en-only">Contact Us</span>
+            </h2>
+            <p>
+              <span class="zh-only">扫码添加客服，获取专属支持与咨询服务</span>
+              <span class="en-only">Scan to contact our support team for assistance</span>
+            </p>
+          </div>
+          <div class="cta-qr-group">
+            <div class="cta-qr">
+              <img src="/statics/weixin.png" alt="WeChat" loading="lazy">
+              <span class="cta-qr-label">
+                <span class="zh-only">微信</span>
+                <span class="en-only">WeChat</span>
+              </span>
+            </div>
+            <div class="cta-qr">
+              <img src="/statics/feishu.png" alt="Feishu" loading="lazy">
+              <span class="cta-qr-label">
+                <span class="zh-only">飞书</span>
+                <span class="en-only">Feishu / Lark</span>
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -904,6 +980,17 @@
       if (!link) return;
       var href = link.getAttribute('href');
       if (!href || href === '#') return;
+
+      // 查看文档按钮：如果配置了 docs_link 则新窗口打开
+      if (href === '/docs') {
+        var docsLink = null;
+        try { docsLink = localStorage.getItem('docs_link'); } catch(e) {}
+        if (docsLink) {
+          e.preventDefault();
+          window.open(docsLink, '_blank');
+          return;
+        }
+      }
 
       if (window.top && window.top !== window) {
         e.preventDefault();
