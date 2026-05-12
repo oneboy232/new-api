@@ -602,6 +602,13 @@
     <span class="en-only">中文</span>
   </button>
 
+  <!-- ========== NOTICE BANNER ========== -->
+  <div id="notice-banner" style="display:none;background:linear-gradient(135deg,#4f7ef710,#9b7dfa10);border-bottom:1px solid var(--border);padding:12px 0;font-size:0.9rem;line-height:1.7;">
+    <div class="container">
+      <div id="notice-content" style="color:var(--text-primary);"></div>
+    </div>
+  </div>
+
   <!-- ========== HERO ========== -->
   <section class="hero">
     <div class="container">
@@ -1001,6 +1008,23 @@
         }
       }
     });
+  </script>
+  <script>
+    // ── Fetch Notice ────────────────────────────────────────────────
+    (function() {
+      fetch('/api/notice')
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res.success && res.data) {
+            var content = res.data.trim();
+            if (content) {
+              document.getElementById('notice-content').innerHTML = content;
+              document.getElementById('notice-banner').style.display = '';
+            }
+          }
+        })
+        .catch(function() {});
+    })();
   </script>
 </body>
 </html>

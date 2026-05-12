@@ -27,6 +27,7 @@ import StatsCards from './StatsCards';
 import ChartsPanel from './ChartsPanel';
 import ApiInfoPanel from './ApiInfoPanel';
 import AnnouncementsPanel from './AnnouncementsPanel';
+import NoticeCard from './NoticeCard';
 import FaqPanel from './FaqPanel';
 import UptimePanel from './UptimePanel';
 import SearchModal from './modals/SearchModal';
@@ -135,6 +136,7 @@ const Dashboard = () => {
       };
     },
   );
+  const noticeContent = statusState?.status?.notice || '';
   const faqData = statusState?.status?.faq || [];
 
   const uptimeLegendData = Object.entries(UPTIME_STATUS_MAP).map(
@@ -217,6 +219,17 @@ const Dashboard = () => {
           )}
         </div>
       </div>
+
+      {/* 通用公告（其他设置-通用设置） */}
+      {noticeContent && (
+        <div className='mb-4'>
+          <NoticeCard
+            noticeContent={noticeContent}
+            CARD_PROPS={CARD_PROPS}
+            t={dashboardData.t}
+          />
+        </div>
+      )}
 
       {/* 系统公告和常见问答卡片 */}
       {dashboardData.hasInfoPanels && (
