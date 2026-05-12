@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title id="page-title">API 参考 | Next API</title>
+  <title id="page-title">API 参考 | Fast API</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -473,7 +473,7 @@
       document.documentElement.setAttribute('data-lang', lang);
       // Update page title
       var titleEl = document.getElementById('page-title');
-      if (titleEl) titleEl.textContent = lang === 'en' ? 'API Reference | Next API' : 'API 参考 | Next API';
+      if (titleEl) titleEl.textContent = lang === 'en' ? 'API Reference | Fast API' : 'API 参考 | Fast API';
     })();
     function toggleLang() {
       var html = document.documentElement;
@@ -483,7 +483,7 @@
       try { localStorage.setItem('lang', next === 'en' ? 'en' : 'zh-CN'); } catch(e) {}
       // Update page title
       var titleEl = document.getElementById('page-title');
-      if (titleEl) titleEl.textContent = next === 'en' ? 'API Reference | Next API' : 'API 参考 | Next API';
+      if (titleEl) titleEl.textContent = next === 'en' ? 'API Reference | Fast API' : 'API 参考 | Fast API';
     }
   </script>
 
@@ -494,7 +494,7 @@
         document.documentElement.setAttribute('data-lang', lang);
         try { localStorage.setItem('lang', lang === 'en' ? 'en' : 'zh-CN'); } catch(ex) {}
         var titleEl = document.getElementById('page-title');
-        if (titleEl) titleEl.textContent = lang === 'en' ? 'API Reference | Next API' : 'API 参考 | Next API';
+        if (titleEl) titleEl.textContent = lang === 'en' ? 'API Reference | Fast API' : 'API 参考 | Fast API';
         // Re-render code-tabs with correct language body
         if (typeof initCodeTabs === 'function') initCodeTabs();
       }
@@ -604,7 +604,7 @@
         <!-- Page Header -->
         <div class="page-header" id="overview">
           <h1><span class="zh-only">API 参考</span><span class="en-only">API Reference</span></h1>
-          <p><span class="zh-only">Next API 提供完整的 RESTful API 接口，分为 <strong>AI 模型接口</strong> 和 <strong>管理接口</strong> 两大类。</span><span class="en-only">Next API provides a complete RESTful API, divided into <strong>AI Model APIs</strong> and <strong>Management APIs</strong>.</span></p>
+          <p><span class="zh-only">Fast API 提供完整的 RESTful API 接口，分为 <strong>AI 模型接口</strong> 和 <strong>管理接口</strong> 两大类。</span><span class="en-only">Fast API provides a complete RESTful API, divided into <strong>AI Model APIs</strong> and <strong>Management APIs</strong>.</span></p>
           <div class="badge-row">
             <span class="badge badge-blue">RESTful API</span>
             <span class="badge badge-green"><span class="zh-only">兼容 OpenAI</span><span class="en-only">OpenAI Compatible</span></span>
