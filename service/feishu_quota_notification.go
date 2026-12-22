@@ -100,6 +100,16 @@ func signFeishuWebhook(secret string, timestamp int64) string {
 }
 
 func sendFeishuQuotaIncreaseNotification(webhookURL string, webhookSecret string, notification FeishuQuotaIncreaseNotification, now time.Time) error {
+	payload := map[string]any{
+		"msg_type": "text",
+		"content": map[string]any{
+			"text": notification.text(now),
+		},
+	}
+	return sendSignedFeishuPayload(webhookURL, webhookSecret, payload, now)
+}
+
+func sendSignedFeishuPayload(webhookURL string, webhookSecret string, payload map[string]any, now time.Time) error {
 	if strings.TrimSpace(webhookURL) == "" {
 		return nil
 	}
@@ -110,18 +120,13 @@ func sendFeishuQuotaIncreaseNotification(webhookURL string, webhookSecret string
 		return fmt.Errorf("feishu webhook URL rejected")
 	}
 
-	payload := struct {
-		Timestamp string `json:"timestamp"`
-		Sign      string `json:"sign"`
-		MsgType   string `json:"msg_type"`
-		Content   struct {
-			Text string `json:"text"`
-		} `json:"content"`
-	}{MsgType: "text"}
-	payload.Timestamp = strconv.FormatInt(now.Unix(), 10)
-	payload.Sign = signFeishuWebhook(webhookSecret, now.Unix())
-	payload.Content.Text = notification.text(now)
-	payloadBytes, err := common.Marshal(payload)
+	signed := make(map[string]any, len(payload)+2)
+	for key, value := range payload {
+		signed[key] = value
+	}
+	signed["timestamp"] = strconv.FormatInt(now.Unix(), 10)
+	signed["sign"] = signFeishuWebhook(webhookSecret, now.Unix())
+	payloadBytes, err := common.Marshal(signed)
 	if err != nil {
 		return fmt.Errorf("failed to marshal feishu webhook payload")
 	}
