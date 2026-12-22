@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { HtmlContent } from '@/components/html-content'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { cn } from '@/lib/utils'
 
 interface FooterLink {
@@ -118,6 +119,12 @@ function LegalLinks(props: { leadingSeparator?: boolean }) {
 
 export function Footer(props: FooterProps) {
   const { t } = useTranslation()
+  const { status } = useStatus()
+  const navModules = parseHeaderNavModulesFromStatus(
+    status as Record<string, unknown> | null
+  )
+  const showAbout = navModules.about !== false
+  const showDocs = navModules.docs !== false
   const {
     systemName,
     logo: systemLogo,
@@ -132,40 +139,48 @@ export function Footer(props: FooterProps) {
 
   const fallbackColumns = useMemo<FooterColumnProps[]>(
     () => [
-      {
-        title: t('footer.columns.about.title'),
-        links: [
-          {
-            text: t('footer.columns.about.links.aboutProject'),
-            href: 'https://docs.newapi.pro/wiki/project-introduction/',
-          },
-          {
-            text: t('footer.columns.about.links.contact'),
-            href: 'https://docs.newapi.pro/support/community-interaction/',
-          },
-          {
-            text: t('footer.columns.about.links.features'),
-            href: 'https://docs.newapi.pro/wiki/features-introduction/',
-          },
-        ],
-      },
-      {
-        title: t('footer.columns.docs.title'),
-        links: [
-          {
-            text: t('footer.columns.docs.links.quickStart'),
-            href: 'https://docs.newapi.pro/getting-started/',
-          },
-          {
-            text: t('footer.columns.docs.links.installation'),
-            href: 'https://docs.newapi.pro/installation/',
-          },
-          {
-            text: t('footer.columns.docs.links.apiDocs'),
-            href: 'https://docs.newapi.pro/api/',
-          },
-        ],
-      },
+      ...(showAbout
+        ? [
+            {
+              title: t('footer.columns.about.title'),
+              links: [
+                {
+                  text: t('footer.columns.about.links.aboutProject'),
+                  href: 'https://docs.newapi.pro/wiki/project-introduction/',
+                },
+                {
+                  text: t('footer.columns.about.links.contact'),
+                  href: 'https://docs.newapi.pro/support/community-interaction/',
+                },
+                {
+                  text: t('footer.columns.about.links.features'),
+                  href: 'https://docs.newapi.pro/wiki/features-introduction/',
+                },
+              ],
+            },
+          ]
+        : []),
+      ...(showDocs
+        ? [
+            {
+              title: t('footer.columns.docs.title'),
+              links: [
+                {
+                  text: t('footer.columns.docs.links.quickStart'),
+                  href: 'https://docs.newapi.pro/getting-started/',
+                },
+                {
+                  text: t('footer.columns.docs.links.installation'),
+                  href: 'https://docs.newapi.pro/installation/',
+                },
+                {
+                  text: t('footer.columns.docs.links.apiDocs'),
+                  href: 'https://docs.newapi.pro/api/',
+                },
+              ],
+            },
+          ]
+        : []),
       {
         title: t('footer.columns.related.title'),
         links: [
@@ -184,7 +199,7 @@ export function Footer(props: FooterProps) {
         ],
       },
     ],
-    [t]
+    [showAbout, showDocs, t]
   )
 
   const displayColumns = props.columns ?? fallbackColumns
