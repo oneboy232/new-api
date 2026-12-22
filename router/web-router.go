@@ -1,7 +1,9 @@
 package router
 
 import (
+	"bytes"
 	"embed"
+	"html"
 	"net/http"
 	"strings"
 
@@ -16,6 +18,23 @@ import (
 type WebAssets struct {
 	BuildFS   embed.FS
 	IndexPage []byte
+}
+
+func renderIndexPage(indexPage []byte) []byte {
+	name := strings.TrimSpace(common.SystemName)
+	if name == "" {
+		return indexPage
+	}
+	escapedName := html.EscapeString(name)
+	page := bytes.ReplaceAll(indexPage,
+		[]byte("<title>New API</title>"),
+		[]byte("<title>"+escapedName+"</title>"),
+	)
+	page = bytes.ReplaceAll(page,
+		[]byte(`<meta name="title" content="New API" />`),
+		[]byte(`<meta name="title" content="`+escapedName+`" />`),
+	)
+	return page
 }
 
 func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.HandlerFunc) {
@@ -41,7 +60,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 				return
 			}
 			c.Header("Cache-Control", "no-cache")
-			c.Data(http.StatusOK, "text/html; charset=utf-8", assets.IndexPage)
+			c.Data(http.StatusOK, "text/html; charset=utf-8", renderIndexPage(assets.IndexPage))
 		},
 	)
 }
