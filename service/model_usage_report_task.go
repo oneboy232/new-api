@@ -10,6 +10,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	perfmetrics "github.com/QuantumNous/new-api/pkg/perf_metrics"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/bytedance/gopkg/util/gopool"
@@ -46,12 +47,38 @@ type modelUsageReportTotals struct {
 	CacheCreationTokens int64 `gorm:"column:cache_creation_tokens"`
 }
 
+type modelUsageReportHealth struct {
+	SuccessRate  float64
+	AvgLatencyMs int64
+	AvgTps       float64
+}
+
+type modelUsageReportChannel struct {
+	ChannelId           int                     `gorm:"column:channel_id"`
+	ChannelName         string                  `gorm:"-"`
+	Calls               int64                   `gorm:"column:calls"`
+	Quota               int64                   `gorm:"column:quota"`
+	Tokens              int64                   `gorm:"column:tokens"`
+	CacheReadTokens     int64                   `gorm:"column:cache_read_tokens"`
+	CacheCreationTokens int64                   `gorm:"column:cache_creation_tokens"`
+	Health              *modelUsageReportHealth `gorm:"-"`
+}
+
+type modelUsageReportChannelModel struct {
+	ChannelId int    `gorm:"column:channel_id"`
+	ModelName string `gorm:"column:model_name"`
+	Calls     int64  `gorm:"column:calls"`
+}
+
 type modelUsageReport struct {
 	Start time.Time
 	End   time.Time
 	modelUsageReportTotals
-	Models []modelUsageReportModel
-	Users  []modelUsageReportUser
+	Health      *modelUsageReportHealth
+	ModelHealth map[string]modelUsageReportHealth
+	Models      []modelUsageReportModel
+	Channels    []modelUsageReportChannel
+	Users       []modelUsageReportUser
 }
 
 // StartModelUsageReportTask starts the master-only daily model usage report.
@@ -186,7 +213,126 @@ func collectModelUsageReport(now time.Time) (*modelUsageReport, error) {
 		Scan(&report.Users).Error; err != nil {
 		return nil, err
 	}
+
+	if err := model.DB.Table("quota_data").
+		Select(`channel_id,
+			COALESCE(SUM(count), 0) AS calls,
+			COALESCE(SUM(quota), 0) AS quota,
+			COALESCE(SUM(token_used), 0) AS tokens,
+			COALESCE(SUM(cache_read_tokens), 0) AS cache_read_tokens,
+			COALESCE(SUM(cache_creation_tokens), 0) AS cache_creation_tokens`).
+		Where("created_at >= ? AND created_at <= ?", start, end).
+		Group("channel_id").
+		Order("SUM(count) DESC, channel_id ASC").
+		Scan(&report.Channels).Error; err != nil {
+		return nil, err
+	}
+
+	if err := loadModelUsageReportChannelNames(report); err != nil {
+		return nil, err
+	}
+	if err := fillModelUsageReportHealth(report, start, end); err != nil {
+		return nil, err
+	}
 	return report, nil
+}
+
+func loadModelUsageReportChannelNames(report *modelUsageReport) error {
+	if len(report.Channels) == 0 {
+		return nil
+	}
+	var rows []struct {
+		Id   int    `gorm:"column:id"`
+		Name string `gorm:"column:name"`
+	}
+	if err := model.DB.Table("channels").Select("id, name").Scan(&rows).Error; err != nil {
+		return err
+	}
+	names := make(map[int]string, len(rows))
+	for _, row := range rows {
+		names[row.Id] = row.Name
+	}
+	for i := range report.Channels {
+		channel := &report.Channels[i]
+		channel.ChannelName = names[channel.ChannelId]
+		if channel.ChannelName == "" {
+			channel.ChannelName = fmt.Sprintf("渠道 #%d", channel.ChannelId)
+		}
+	}
+	return nil
+}
+
+func fillModelUsageReportHealth(report *modelUsageReport, start, end int64) error {
+	health, err := perfmetrics.QuerySummaryAll(int(modelUsageReportWindow.Hours()), nil)
+	if err != nil {
+		return err
+	}
+	report.ModelHealth = make(map[string]modelUsageReportHealth, len(health.Models))
+	for _, model := range health.Models {
+		report.ModelHealth[model.ModelName] = modelUsageReportHealth{
+			SuccessRate:  model.SuccessRate,
+			AvgLatencyMs: model.AvgLatencyMs,
+			AvgTps:       model.AvgTps,
+		}
+	}
+	if health.Summary != nil {
+		report.Health = &modelUsageReportHealth{
+			SuccessRate:  health.Summary.SuccessRate,
+			AvgLatencyMs: health.Summary.AvgLatencyMs,
+			AvgTps:       health.Summary.AvgTps,
+		}
+	}
+	if len(report.Channels) == 0 {
+		return nil
+	}
+	if len(report.Channels) == 1 {
+		report.Channels[0].Health = report.Health
+		return nil
+	}
+
+	var channelModels []modelUsageReportChannelModel
+	if err := model.DB.Table("quota_data").
+		Select("channel_id, model_name, COALESCE(SUM(count), 0) AS calls").
+		Where("created_at >= ? AND created_at <= ?", start, end).
+		Group("channel_id, model_name").
+		Scan(&channelModels).Error; err != nil {
+		return err
+	}
+	modelCallsByChannel := make(map[int]map[string]int64)
+	for _, row := range channelModels {
+		if modelCallsByChannel[row.ChannelId] == nil {
+			modelCallsByChannel[row.ChannelId] = make(map[string]int64)
+		}
+		modelCallsByChannel[row.ChannelId][row.ModelName] += row.Calls
+	}
+	for i := range report.Channels {
+		channel := &report.Channels[i]
+		channel.Health = weightedModelUsageHealth(report.ModelHealth, modelCallsByChannel[channel.ChannelId])
+	}
+	return nil
+}
+
+func weightedModelUsageHealth(modelHealth map[string]modelUsageReportHealth, modelCalls map[string]int64) *modelUsageReportHealth {
+	var totalCalls int64
+	var weightedSuccessRate, weightedLatency, weightedTps float64
+	for modelName, calls := range modelCalls {
+		health, ok := modelHealth[modelName]
+		if !ok || calls <= 0 {
+			continue
+		}
+		totalCalls += calls
+		weightedSuccessRate += health.SuccessRate * float64(calls)
+		weightedLatency += float64(health.AvgLatencyMs) * float64(calls)
+		weightedTps += health.AvgTps * float64(calls)
+	}
+	if totalCalls == 0 {
+		return nil
+	}
+	return &modelUsageReportHealth{
+		SuccessRate:  weightedSuccessRate / float64(totalCalls),
+		AvgLatencyMs: int64(weightedLatency / float64(totalCalls)),
+		AvgTps:       weightedTps / float64(totalCalls),
+	}
 }
 
 func buildModelUsageReportContent(report *modelUsageReport) string {
@@ -205,16 +351,62 @@ func buildModelUsageReportContent(report *modelUsageReport) string {
 	fmt.Fprintf(&content, "**平均 RPM：** %.2f\n", float64(report.Calls)/modelUsageReportWindow.Minutes())
 	fmt.Fprintf(&content, "**平均 TPM：** %.2f\n\n", float64(report.Tokens)/modelUsageReportWindow.Minutes())
 
+	content.WriteString("**性能健康**\n")
+	if report.Health == nil {
+		content.WriteString("- 过去 24 小时暂无性能健康数据\n\n")
+	} else {
+		fmt.Fprintf(&content, "- 成功率：%s ｜ 平均延迟：%s ｜ 吞吐量：%s\n\n",
+			formatModelUsageSuccessRate(report.Health.SuccessRate),
+			formatModelUsageLatency(report.Health.AvgLatencyMs),
+			formatModelUsageThroughput(report.Health.AvgTps),
+		)
+	}
+
 	content.WriteString("**各模型 Token 消耗量**\n")
 	if len(report.Models) == 0 {
 		content.WriteString("- 过去 24 小时无模型调用\n")
 	} else {
 		for _, item := range report.Models {
-			fmt.Fprintf(&content, "- %s：%s tokens（%s 次）\n",
+			fmt.Fprintf(&content, "- %s：%s tokens（%s 次",
 				item.ModelName,
 				formatModelUsageCount(item.Tokens),
 				formatModelUsageCount(item.Calls),
 			)
+			if health, ok := report.ModelHealth[item.ModelName]; ok {
+				fmt.Fprintf(&content, "，成功率 %s", formatModelUsageSuccessRate(health.SuccessRate))
+			}
+			content.WriteString("）\n")
+		}
+	}
+
+	content.WriteString("\n**各渠道**\n")
+	if len(report.Channels) == 0 {
+		content.WriteString("- 过去 24 小时无渠道调用\n")
+	} else {
+		for _, channel := range report.Channels {
+			fmt.Fprintf(&content, "\n**%s（ID: %d）**\n", channel.ChannelName, channel.ChannelId)
+			fmt.Fprintf(&content, "- 总数：%s ｜ 总额度：%s ｜ 总 TOKEN 数：%s\n",
+				formatModelUsageCount(channel.Calls),
+				formatModelUsageQuota(channel.Quota),
+				formatModelUsageCount(channel.Tokens),
+			)
+			fmt.Fprintf(&content, "- 缓存读取：%s ｜ 缓存写入：%s\n",
+				formatModelUsageCount(channel.CacheReadTokens),
+				formatModelUsageCount(channel.CacheCreationTokens),
+			)
+			fmt.Fprintf(&content, "- 平均 RPM：%.2f ｜ 平均 TPM：%.2f\n",
+				float64(channel.Calls)/modelUsageReportWindow.Minutes(),
+				float64(channel.Tokens)/modelUsageReportWindow.Minutes(),
+			)
+			if channel.Health == nil {
+				content.WriteString("- 性能健康：暂无数据\n")
+			} else {
+				fmt.Fprintf(&content, "- 性能健康：成功率 %s ｜ 平均延迟 %s ｜ 吞吐量 %s\n",
+					formatModelUsageSuccessRate(channel.Health.SuccessRate),
+					formatModelUsageLatency(channel.Health.AvgLatencyMs),
+					formatModelUsageThroughput(channel.Health.AvgTps),
+				)
+			}
 		}
 	}
 
@@ -231,6 +423,33 @@ func buildModelUsageReportContent(report *modelUsageReport) string {
 		}
 	}
 	return strings.TrimSpace(content.String())
+}
+
+func formatModelUsageSuccessRate(rate float64) string {
+	return fmt.Sprintf("%.2f%%", rate)
+}
+
+func formatModelUsageLatency(latencyMs int64) string {
+	if latencyMs <= 0 {
+		return "—"
+	}
+	if latencyMs >= 1000 {
+		return fmt.Sprintf("%.2fs", float64(latencyMs)/1000)
+	}
+	return fmt.Sprintf("%dms", latencyMs)
+}
+
+func formatModelUsageThroughput(tps float64) string {
+	if tps <= 0 {
+		return "—"
+	}
+	if tps >= 1000 {
+		return fmt.Sprintf("%.1fK t/s", tps/1000)
+	}
+	if tps < 10 {
+		return fmt.Sprintf("%.2f t/s", tps)
+	}
+	return fmt.Sprintf("%.1f t/s", tps)
 }
 
 func formatModelUsageCount(value int64) string {
