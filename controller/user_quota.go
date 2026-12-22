@@ -6,6 +6,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -79,5 +80,17 @@ func manageUserQuota(c *gin.Context, req ManageRequest) {
 	operation := model.AuditOperation{Action: action, Params: params}
 	model.RecordLogWithAdminInfo(adjustment.UserID, model.LogTypeTopup,
 		auditContentEN(action, params), auditOperatorInfo(c), &operation, c)
+	if adjustment.After > adjustment.Before {
+		service.NotifyFeishuQuotaIncrease(service.FeishuQuotaIncreaseNotification{
+			Source:           "管理员调整额度",
+			Mode:             req.Mode,
+			UserID:           adjustment.UserID,
+			Username:         adjustment.Username,
+			OperatorID:       c.GetInt("id"),
+			OperatorUsername: c.GetString("username"),
+			BeforeQuota:      adjustment.Before,
+			AfterQuota:       adjustment.After,
+		})
+	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }

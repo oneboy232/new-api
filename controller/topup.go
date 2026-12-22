@@ -622,9 +622,22 @@ func AdminCompleteTopUp(c *gin.Context) {
 	LockOrder(req.TradeNo)
 	defer UnlockOrder(req.TradeNo)
 
-	if err := model.ManualCompleteTopUp(req.TradeNo, c.ClientIP()); err != nil {
+	result, err := model.ManualCompleteTopUpWithResult(req.TradeNo, c.ClientIP())
+	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	if result != nil && result.Completed {
+		service.NotifyFeishuQuotaIncrease(service.FeishuQuotaIncreaseNotification{
+			Source:           "管理员补单",
+			UserID:           result.UserID,
+			Username:         result.Username,
+			OperatorID:       c.GetInt("id"),
+			OperatorUsername: c.GetString("username"),
+			BeforeQuota:      result.BeforeQuota,
+			AfterQuota:       result.AfterQuota,
+			TradeNo:          result.TradeNo,
+		})
 	}
 	common.ApiSuccess(c, nil)
 }

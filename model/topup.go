@@ -446,10 +446,25 @@ func SearchAllTopUps(keyword string, pageInfo *common.PageInfo) (topups []*TopUp
 	return topups, total, nil
 }
 
+type ManualCompleteTopUpResult struct {
+	UserID      int
+	Username    string
+	QuotaAdded  int
+	BeforeQuota int
+	AfterQuota  int
+	TradeNo     string
+	Completed   bool
+}
+
 // ManualCompleteTopUp 管理员手动完成订单并给用户充值
 func ManualCompleteTopUp(tradeNo string, callerIp string) error {
+	_, err := ManualCompleteTopUpWithResult(tradeNo, callerIp)
+	return err
+}
+
+func ManualCompleteTopUpWithResult(tradeNo string, callerIp string) (*ManualCompleteTopUpResult, error) {
 	if tradeNo == "" {
-		return common.NewMessage("Order number not provided")
+		return nil, common.NewMessage("Order number not provided")
 	}
 
 	refCol := "`trade_no`"
@@ -461,6 +476,7 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 	var quotaToAdd int
 	var payMoney float64
 	var paymentMethod string
+	var result *ManualCompleteTopUpResult
 
 	err := DB.Transaction(func(tx *gorm.DB) error {
 		topUp := &TopUp{}
@@ -471,6 +487,7 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 
 		// 幂等处理：已成功直接返回
 		if topUp.Status == common.TopUpStatusSuccess {
+			result = &ManualCompleteTopUpResult{UserID: topUp.UserId, TradeNo: topUp.TradeNo}
 			return nil
 		}
 
@@ -495,6 +512,11 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 			return ErrInvalidTopUpQuota
 		}
 
+		var user User
+		if err := tx.Select("id", "username", "quota").First(&user, topUp.UserId).Error; err != nil {
+			return err
+		}
+
 		// 标记完成
 		topUp.CompleteTime = common.GetTimestamp()
 		topUp.Status = common.TopUpStatusSuccess
@@ -507,20 +529,36 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 			return err
 		}
 
+		var afterQuota int
+		if err := tx.Model(&User{}).Select("quota").Where("id = ?", topUp.UserId).Scan(&afterQuota).Error; err != nil {
+			return err
+		}
 		userId = topUp.UserId
 		payMoney = topUp.Money
 		paymentMethod = topUp.PaymentMethod
+		result = &ManualCompleteTopUpResult{
+			UserID:      user.Id,
+			Username:    user.Username,
+			QuotaAdded:  quotaToAdd,
+			BeforeQuota: user.Quota,
+			AfterQuota:  afterQuota,
+			TradeNo:     topUp.TradeNo,
+			Completed:   true,
+		}
 		return nil
 	})
 
 	if err != nil {
-		return err
+		return nil, err
+	}
+	if result == nil || !result.Completed {
+		return result, nil
 	}
 
 	// 事务外记录日志，避免阻塞
 	syncCreditUserQuotaCache(userId, quotaToAdd, common.LogText("manual topup"))
 	RecordTopupLog(userId, common.NewMessage("Administrator completed the order, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", payMoney)}), callerIp, paymentMethod, "admin")
-	return nil
+	return result, nil
 }
 func RechargeCreem(referenceId string, customerEmail string, customerName string, callerIp string) (err error) {
 	if referenceId == "" {
