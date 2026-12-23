@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,20 +25,59 @@ func CloseResponseBodyGracefully(httpResponse *http.Response) {
 	}
 }
 
+func upstreamRequestIdHeader(c *gin.Context) string {
+	if c == nil {
+		return ""
+	}
+	setting, ok := common.GetContextKeyType[dto.ChannelSettings](c, constant.ContextKeyChannelSetting)
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(setting.UpstreamRequestIdHeader)
+}
+
+// CaptureUpstreamRequestId records the upstream request ID from a response.
+// A channel-configured header takes precedence; when it is absent or empty,
+// the default X-Oneapi-Request-Id header is used.
+func CaptureUpstreamRequestId(c *gin.Context, header http.Header, configuredHeader string) {
+	if c == nil {
+		return
+	}
+	if headerName := strings.TrimSpace(configuredHeader); headerName != "" {
+		if upstreamId := header.Get(headerName); upstreamId != "" {
+			c.Set(common.UpstreamRequestIdKey, upstreamId)
+			return
+		}
+	}
+	if upstreamId := header.Get(common.RequestIdKey); upstreamId != "" {
+		c.Set(common.UpstreamRequestIdKey, upstreamId)
+	}
+}
+
 // ShouldCopyUpstreamHeader checks whether a given upstream response header
 // should be copied to the client response. It returns false for Content-Length
 // (managed separately) and X-Oneapi-Request-Id (to preserve the local instance
-// ID). When the upstream header is X-Oneapi-Request-Id, the value is captured
-// into the Gin context for later logging.
+// ID). The default header is captured into the Gin context for later logging;
+// a channel-configured upstream request ID header is captured too and is still
+// copied to the client response.
 func ShouldCopyUpstreamHeader(c *gin.Context, k string, v []string) bool {
 	if strings.EqualFold(k, "Content-Length") {
 		return false
 	}
 	if strings.EqualFold(k, common.RequestIdKey) {
-		if c != nil && len(v) > 0 {
-			c.Set(common.UpstreamRequestIdKey, v[0])
+		if c != nil && len(v) > 0 && v[0] != "" {
+			// Keep the old overwrite behavior when no custom header is
+			// configured. With one, avoid letting this fallback replace an ID
+			// already captured from the configured header.
+			if upstreamRequestIdHeader(c) == "" || c.GetString(common.UpstreamRequestIdKey) == "" {
+				c.Set(common.UpstreamRequestIdKey, v[0])
+			}
 		}
 		return false
+	}
+	if headerName := upstreamRequestIdHeader(c); headerName != "" &&
+		strings.EqualFold(k, headerName) && c != nil && len(v) > 0 && v[0] != "" {
+		c.Set(common.UpstreamRequestIdKey, v[0])
 	}
 	return true
 }

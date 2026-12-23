@@ -346,6 +346,7 @@ const SENSITIVE_FORM_FIELDS = [
   'responses_websocket_enabled',
   'system_prompt',
   'system_prompt_override',
+  'upstream_request_id_header',
   'allow_service_tier',
   'disable_store',
   'allow_safety_identifier',
@@ -2017,6 +2018,32 @@ export function ChannelMutateDrawer({
               onCheckedChange={field.onChange}
             />
           </FormControl>
+        </FormItem>
+      )}
+    />
+  )
+
+  const upstreamRequestIdHeaderFields = (
+    <FormField
+      control={form.control}
+      name='upstream_request_id_header'
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t('Upstream Request ID Header')}</FormLabel>
+          <FormControl>
+            <Input
+              placeholder='x-request-id'
+              autoComplete='off'
+              spellCheck={false}
+              {...field}
+            />
+          </FormControl>
+          <FormDescription>
+            {t(
+              'Response header used to record the upstream request ID. Leave empty to use X-Oneapi-Request-Id; if the configured header is absent, X-Oneapi-Request-Id is used as a fallback.'
+            )}
+          </FormDescription>
+          <FormMessage />
         </FormItem>
       )}
     />
@@ -5045,6 +5072,7 @@ export function ChannelMutateDrawer({
                   supported={responsesWebsocketSupported}
                   disabled={sensitiveLocked || isSubmitting}
                 />
+                {upstreamRequestIdHeaderFields}
                 {formatFields}
                 {ollamaOpenAIChatFields}
                 {thinkingFields}

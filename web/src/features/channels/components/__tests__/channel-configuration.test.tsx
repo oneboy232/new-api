@@ -3786,3 +3786,50 @@ test.each([true, false])(
     }
   }
 )
+
+test('upstream request ID header is configured in Request & Response, validated, and persisted', async () => {
+  editingChannel.setting = JSON.stringify({
+    upstream_request_id_header: 'X-Upstream-Trace',
+  })
+  const put = vi.spyOn(api, 'put').mockImplementation(async (_url, payload) => {
+    editingChannel = {
+      ...editingChannel,
+      ...(payload as Partial<Channel>),
+    }
+    return { data: { success: true } }
+  })
+  const user = userEvent.setup()
+  render(<ConfigurationHarness currentRow={editingChannel} />)
+  await screen.findByDisplayValue('Existing channel')
+  await user.click(screen.getByRole('tab', { name: /Request & Response/ }))
+  const input = screen.getByRole('textbox', {
+    name: 'Upstream Request ID Header',
+  })
+  expect(input).toHaveValue('X-Upstream-Trace')
+
+  await user.clear(input)
+  await user.type(input, 'x request id')
+  await user.click(screen.getByRole('button', { name: 'Update Channel' }))
+  expect(await screen.findByText('Invalid header name')).toBeVisible()
+  expect(put).not.toHaveBeenCalled()
+
+  await user.clear(input)
+  await user.type(input, '  x-request-id  ')
+  await user.click(screen.getByRole('button', { name: 'Update Channel' }))
+  await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+  expect(JSON.parse(editingChannel.setting ?? '{}')).toMatchObject({
+    upstream_request_id_header: 'x-request-id',
+  })
+
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: 'Update Channel' })
+    ).not.toBeInTheDocument()
+  )
+  await user.click(screen.getByRole('button', { name: 'Open channel' }))
+  await screen.findByDisplayValue('Existing channel')
+  await user.click(screen.getByRole('tab', { name: /Request & Response/ }))
+  expect(
+    screen.getByRole('textbox', { name: 'Upstream Request ID Header' })
+  ).toHaveValue('x-request-id')
+})

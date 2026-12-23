@@ -161,6 +161,11 @@ function isOptionalStatusCodeMapping(value: string | undefined): boolean {
   }
 }
 
+function isOptionalHeaderName(value: string | undefined): boolean {
+  const trimmed = value?.trim()
+  return !trimmed || /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(trimmed)
+}
+
 function isCodexCredential(value: string | undefined): boolean {
   try {
     const parsed = parseOptionalJson(value)
@@ -276,6 +281,10 @@ export const channelFormSchema = z
     responses_websocket_enabled: z.boolean().optional(),
     system_prompt: z.string().optional(),
     system_prompt_override: z.boolean().optional(),
+    upstream_request_id_header: z
+      .string()
+      .optional()
+      .refine(isOptionalHeaderName, ERROR_MESSAGES.INVALID_HEADER_NAME),
     // Type-specific settings (stored in settings JSON)
     is_enterprise_account: z.boolean().optional(), // OpenRouter specific
     vertex_key_type: z.enum(['json', 'api_key']).optional(), // Vertex AI specific
@@ -483,6 +492,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   responses_websocket_enabled: false,
   system_prompt: '',
   system_prompt_override: false,
+  upstream_request_id_header: '',
   // Type-specific settings
   is_enterprise_account: false,
   vertex_key_type: 'json',
@@ -536,6 +546,7 @@ export function transformChannelToFormDefaults(
     responses_websocket_enabled: false,
     system_prompt: '',
     system_prompt_override: false,
+    upstream_request_id_header: '',
   }
 
   if (channel.setting) {
@@ -565,6 +576,7 @@ export function transformChannelToFormDefaults(
           parsed.responses_websocket_enabled === true,
         system_prompt: parsed.system_prompt || '',
         system_prompt_override: parsed.system_prompt_override || false,
+        upstream_request_id_header: parsed.upstream_request_id_header || '',
       }
     } catch (error) {
       // eslint-disable-next-line no-console
@@ -727,6 +739,8 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
       formData.responses_websocket_enabled === true,
     system_prompt: formData.system_prompt || '',
     system_prompt_override: formData.system_prompt_override || false,
+    upstream_request_id_header:
+      formData.upstream_request_id_header?.trim() || undefined,
   }
 
   const protocol = normalizeHttpProtocol(formData.http_protocol)

@@ -43,6 +43,11 @@ type ChannelSettings struct {
 	// RequestPlugins lists the request plugin instances the channel binds,
 	// by instance id, in run order.
 	RequestPlugins []string `json:"request_plugins,omitempty"`
+	// UpstreamRequestIdHeader names the upstream response header that carries
+	// the upstream request ID. Empty keeps the default X-Oneapi-Request-Id
+	// header, which is also used as the fallback when the configured header
+	// is absent from a response.
+	UpstreamRequestIdHeader string `json:"upstream_request_id_header,omitempty"`
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,

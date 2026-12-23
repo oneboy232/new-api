@@ -21,6 +21,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/types"
 
 	"github.com/samber/lo"
+	"golang.org/x/net/http/httpguts"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -1178,6 +1179,9 @@ func (channel *Channel) ValidateSettings() error {
 	}
 	if err := channelParams.ValidateHTTPTransport(); err != nil {
 		return err
+	}
+	if headerName := strings.TrimSpace(channelParams.UpstreamRequestIdHeader); headerName != "" && !httpguts.ValidHeaderFieldName(headerName) {
+		return fmt.Errorf("invalid upstream_request_id_header: %q", headerName)
 	}
 	channelOtherSettings := &dto.ChannelOtherSettings{}
 	if channel.OtherSettings != "" {

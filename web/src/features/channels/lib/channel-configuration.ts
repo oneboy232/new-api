@@ -71,6 +71,7 @@ const CONFIGURATION_BLOCKS = {
       'ollama_openai_chat',
       'system_prompt',
       'system_prompt_override',
+      'upstream_request_id_header',
     ],
   },
   fieldPassthrough: {
@@ -179,7 +180,8 @@ export function getChannelConfigurationState(
         values.responses_websocket_enabled) ||
       (values.type === CHANNEL_TYPE_OLLAMA && values.ollama_openai_chat) ||
       values.system_prompt?.trim() ||
-      values.system_prompt_override
+      values.system_prompt_override ||
+      values.upstream_request_id_header?.trim()
     ),
     fieldPassthrough: Boolean(
       ((openaiPassthrough || claudePassthrough) &&

@@ -45,6 +45,7 @@ const ADVANCED_SETTINGS_FIELDS = new Set<FieldPath<ChannelFormValues>>([
   'tls_insecure_skip_verify',
   'system_prompt',
   'system_prompt_override',
+  'upstream_request_id_header',
   'allow_service_tier',
   'disable_store',
   'allow_safety_identifier',

@@ -50,6 +50,35 @@ func TestChannelValidateSettingsRejectsInvalidHTTPTransport(t *testing.T) {
 	}
 }
 
+func TestChannelValidateSettingsUpstreamRequestIdHeader(t *testing.T) {
+	tests := []struct {
+		name       string
+		headerName string
+		wantErr    bool
+	}{
+		{name: "empty keeps the default header"},
+		{name: "valid lowercase header", headerName: "x-request-id"},
+		{name: "valid mixed case header", headerName: "X-Request-Id"},
+		{name: "invalid whitespace", headerName: "x request id", wantErr: true},
+		{name: "invalid colon", headerName: "x-request-id:", wantErr: true},
+		{name: "invalid newline", headerName: "x-request-id\nX-Injected: 1", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			channel := &Channel{}
+			channel.SetSetting(dto.ChannelSettings{UpstreamRequestIdHeader: tt.headerName})
+			err := channel.ValidateSettings()
+			if tt.wantErr {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "upstream_request_id_header")
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestAdvancedCustomChannelRequiresModelListRouteOnlyWhenUpdateChecksEnabled(t *testing.T) {
 	inferenceRoute := dto.AdvancedCustomRoute{
 		IncomingPath: "/v1/chat/completions",
